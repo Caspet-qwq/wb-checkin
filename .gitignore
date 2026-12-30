@@ -3,6 +3,8 @@
 /out/
 *.idsig
 *.apk
+# Prebuilt APK distributed with the repo
+!/dist/*.apk
 
 # Signing material (never commit private keys)
 /keystore/

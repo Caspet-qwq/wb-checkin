@@ -72,7 +72,7 @@ build.sh               Gradle-free build & sign script
 
 ### Install
 
-Download `WBCheckin-v1.2.apk` from [Releases](https://github.com/Caspet-qwq/wb-checkin/releases/latest), copy it to your phone and allow installing from unknown sources. The APK is signed (v2 + v3).
+Download [`WBCheckin-v1.2.apk`](https://github.com/Caspet-qwq/wb-checkin/raw/main/dist/WBCheckin-v1.2.apk) (or grab it from [Releases](https://github.com/Caspet-qwq/wb-checkin/releases/latest)), copy it to your phone and allow installing from unknown sources. The APK is signed (v2 + v3). SHA-256: `efd3c9614f68352832309e7809d1550f33a0074b7dd7068288054a97f53486cc`.
 
 > Requires Android 8.0 (API 26) or newer.
 
@@ -180,7 +180,7 @@ build.sh               无 Gradle 构建与签名脚本
 
 ### 安装
 
-从 [Releases](https://github.com/Caspet-qwq/wb-checkin/releases/latest) 下载 `WBCheckin-v1.2.apk`，传到手机后允许「未知来源」安装即可。APK 已签名（v2 + v3）。
+下载 [`WBCheckin-v1.2.apk`](https://github.com/Caspet-qwq/wb-checkin/raw/main/dist/WBCheckin-v1.2.apk)（或从 [Releases](https://github.com/Caspet-qwq/wb-checkin/releases/latest) 获取），传到手机后允许「未知来源」安装即可。APK 已签名（v2 + v3），SHA-256：`efd3c9614f68352832309e7809d1550f33a0074b7dd7068288054a97f53486cc`。
 
 > 需要 Android 8.0（API 26）及以上。
 
