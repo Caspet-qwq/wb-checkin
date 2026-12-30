@@ -1,0 +1,21 @@
+# Build output
+/build/
+/out/
+*.idsig
+*.apk
+
+# Signing material (never commit private keys)
+/keystore/
+*.jks
+*.keystore
+
+# Local scratch (API recon, raw screenshots, logs)
+/recon/
+/shots/
+*.log
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

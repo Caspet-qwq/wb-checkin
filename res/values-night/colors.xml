@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 系统处于深色模式时，启动窗口底色跟随变暗，避免冷启动闪白 -->
+    <color name="bg">#FF0E0E10</color>
+</resources>
