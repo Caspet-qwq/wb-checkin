@@ -7,7 +7,7 @@ Minimal Android client for **WorkBuddy daily check-in & cat travel dispatch**.
 Multi-account · Exact daily schedule · Built-in login · Light & dark
 
 ![Platform](https://img.shields.io/badge/Android-8.0%2B-111111?style=flat-square&logo=android&logoColor=white)
-![Version](https://img.shields.io/badge/version-1.2-111111?style=flat-square)
+![Version](https://img.shields.io/badge/version-1.3-111111?style=flat-square)
 ![License](https://img.shields.io/badge/license-MIT-111111?style=flat-square)
 
 [English](#english) · [中文](#chinese)
@@ -38,7 +38,8 @@ The whole app is plain Java with no third-party libraries and no Gradle — just
 - **Cat travel dispatch** — adopts a buddy when needed, sends it to the ancient town inn, claims rewards on arrival and respects the daily limit.
 - **Multi-account** — add any number of accounts; every run walks through all of them and reports a per-account result.
 - **Built-in login** — sign in inside the app (WeChat, phone, QR scan) and the login cookie is captured automatically; pasting a cookie by hand is supported as a fallback.
-- **Exact daily schedule** — an `AlarmManager` exact alarm starts a foreground service with a wake lock; the schedule re-arms itself after a reboot, time change or timezone change.
+- **Exact daily schedule** — an `AlarmManager` exact alarm starts a foreground service with a wake lock; the schedule re-arms itself after a reboot, time change or timezone change. Android 14+ denies the exact-alarm permission by default, so the app asks for it on launch and links straight to the system page.
+- **Missed-run catch-up** — if the chosen time has already passed today and nothing has run yet (alarm delayed, cleared by the system, or the app was opened right before an inexact alarm fired), opening the app — or a reboot / app update — runs the missed check-in automatically.
 - **Idempotent by design** — the server state decides what to do: already checked in? skip. Already traveling? wait. Reward ready? claim. Daily limit reached? skip.
 - **Light & dark** — follows the system by default, or pin light / dark from the header.
 - **Minimal UI** — black, white and nothing else; every color is drawn in code.
@@ -72,7 +73,7 @@ build.sh               Gradle-free build & sign script
 
 ### Install
 
-Download [`WBCheckin-v1.2.apk`](https://github.com/Caspet-qwq/wb-checkin/raw/main/dist/WBCheckin-v1.2.apk) (or grab it from [Releases](https://github.com/Caspet-qwq/wb-checkin/releases/latest)), copy it to your phone and allow installing from unknown sources. The APK is signed (v2 + v3). SHA-256: `efd3c9614f68352832309e7809d1550f33a0074b7dd7068288054a97f53486cc`.
+Download [`WBCheckin-v1.3.apk`](https://github.com/Caspet-qwq/wb-checkin/raw/main/dist/WBCheckin-v1.3.apk) (or grab it from [Releases](https://github.com/Caspet-qwq/wb-checkin/releases/latest)), copy it to your phone and allow installing from unknown sources. The APK is signed (v2 + v3). SHA-256: `aef5deb0da73b5ea99ea610d129ff1fd253457e064c1f4260de20a3c6c17ffb0`.
 
 > Requires Android 8.0 (API 26) or newer.
 
@@ -105,7 +106,7 @@ Requirements: JDK 17+, Android SDK with build-tools 37.x and platform `android-3
 git clone https://github.com/Caspet-qwq/wb-checkin.git
 cd wb-checkin
 bash build.sh
-# -> out/WBCheckin-v1.2.apk
+# -> out/WBCheckin-v1.3.apk
 ```
 
 Optional environment overrides: `ANDROID_SDK`, `BUILD_TOOLS`, `ANDROID_JAR`, `JDK_HOME`, `KEYSTORE`, `KEYSTORE_PASS`, `KEYSTORE_ALIAS`, `VERSION_CODE`, `VERSION_NAME`. If `keystore/wbcheckin.jks` does not exist the script generates a fresh PKCS12 key with the default alias and password, so the APK is immediately installable — change them (`KEYSTORE_PASS=…`) for anything you distribute.
@@ -122,7 +123,8 @@ Optional environment overrides: `ANDROID_SDK`, `BUILD_TOOLS`, `ANDROID_JAR`, `JD
 - The built-in login page is the official web page and keeps its own light appearance so verification widgets and QR codes stay intact.
 - Enterprise accounts without the personal growth program may not have these activities.
 - Force-stopping the app in system settings cancels all alarms until the app is opened again — that is Android behaviour.
-- Exact alarms can be delayed under extreme battery savers or aggressive OEM power management.
+- Exact alarms can be delayed under extreme battery savers or aggressive OEM power management. If the app is force-stopped (or frozen by an OEM “app freeze” feature) its alarms and jobs are cancelled by the system; open the app again to restore them, and allow auto-start / background activity on ColorOS, MIUI, HyperOS, OriginOS and similar ROMs.
+- Without the “Alarms & reminders” permission the alarm falls back to an inexact one (up to a 1-hour window), which is why the app prompts for it; if that window is missed, the catch-up above covers it the next time the app opens.
 
 ### License
 
@@ -146,7 +148,8 @@ Optional environment overrides: `ANDROID_SDK`, `BUILD_TOOLS`, `ANDROID_JAR`, `JD
 - **猫猫旅行派遣**：未领养时自动同意协议并领养，派往古镇客栈，到达后领取奖励，自动遵守每日上限。
 - **多账号**：数量不限，每次执行逐个处理，并给出每个账号的独立结果。
 - **内置登录**：在应用内直接登录（微信、手机号、扫码），自动抓取登录态；也支持手动粘贴 Cookie 兜底。
-- **精确每日定时**：`AlarmManager` 精确闹钟唤醒前台服务并持有唤醒锁；开机、改时间、换时区后自动重排。
+- **精确每日定时**：`AlarmManager` 精确闹钟唤醒前台服务并持有唤醒锁；开机、改时间、换时区后自动重排。Android 14+ 默认拒绝精确闹钟权限，应用会在启动时主动引导开启并直达系统授权页。
+- **漏执行自动补跑**：如果今天设定的时间已过、而今天还一次都没跑过（闹钟被延迟、被系统清掉，或在非精确闹钟触发前打开应用），打开应用、开机或覆盖安装后会自动补执行当天的签到与派遣。
 - **幂等执行**：由服务端状态决定动作 —— 已签到就跳过、旅行中就等待、奖励可领就领取、达到上限就跳过。
 - **明暗双主题**：默认跟随系统，也可在标题栏手动固定浅色 / 暗色。
 - **极简界面**：只有黑与白，所有配色由代码绘制。
@@ -167,6 +170,8 @@ src/com/wbcheckin/app/
   Api.java             workbuddy.cn 接口封装
   Runner.java          单账号签到 + 旅行状态机
   Scheduler.java       每日精确闹钟与重排
+  CatchUp.java         漏执行判定（补跑）
+  Trigger.java         启动执行服务与 goAsync 降级
   RunService.java      执行全部账号的前台服务
   AlarmReceiver.java   闹钟入口（含 goAsync 降级）
   BootReceiver.java    开机 / 改时间 / 换时区后重排
@@ -180,7 +185,7 @@ build.sh               无 Gradle 构建与签名脚本
 
 ### 安装
 
-下载 [`WBCheckin-v1.2.apk`](https://github.com/Caspet-qwq/wb-checkin/raw/main/dist/WBCheckin-v1.2.apk)（或从 [Releases](https://github.com/Caspet-qwq/wb-checkin/releases/latest) 获取），传到手机后允许「未知来源」安装即可。APK 已签名（v2 + v3），SHA-256：`efd3c9614f68352832309e7809d1550f33a0074b7dd7068288054a97f53486cc`。
+下载 [`WBCheckin-v1.3.apk`](https://github.com/Caspet-qwq/wb-checkin/raw/main/dist/WBCheckin-v1.3.apk)（或从 [Releases](https://github.com/Caspet-qwq/wb-checkin/releases/latest) 获取），传到手机后允许「未知来源」安装即可。APK 已签名（v2 + v3），SHA-256：`aef5deb0da73b5ea99ea610d129ff1fd253457e064c1f4260de20a3c6c17ffb0`。
 
 > 需要 Android 8.0（API 26）及以上。
 
@@ -213,7 +218,7 @@ build.sh               无 Gradle 构建与签名脚本
 git clone https://github.com/Caspet-qwq/wb-checkin.git
 cd wb-checkin
 bash build.sh
-# -> out/WBCheckin-v1.2.apk
+# -> out/WBCheckin-v1.3.apk
 ```
 
 可选环境变量：`ANDROID_SDK`、`BUILD_TOOLS`、`ANDROID_JAR`、`JDK_HOME`、`KEYSTORE`、`KEYSTORE_PASS`、`KEYSTORE_ALIAS`、`VERSION_CODE`、`VERSION_NAME`。若 `keystore/wbcheckin.jks` 不存在，脚本会用默认别名与口令自动生成一份 PKCS12 密钥，保证 APK 立即可安装；对外分发前请用 `KEYSTORE_PASS=…` 换成自己的口令。
@@ -230,7 +235,8 @@ bash build.sh
 - 内置登录页是官方网页，保留原本的浅色外观，以免影响安全验证组件与二维码识别。
 - 未开通个人成长体系的企业账号可能没有这些活动。
 - 在系统设置里「强行停止」应用会清空全部闹钟，需要重新打开一次应用，这是 Android 的系统行为。
-- 极端省电模式或激进的厂商电源管理可能推迟精确闹钟。
+- 极端省电模式或激进的厂商电源管理可能推迟精确闹钟。如果应用被「强行停止」或被厂商的「应用速冻」冻结，系统会清空它的闹钟；重新打开一次应用即可恢复，并建议在 ColorOS / MIUI / HyperOS / OriginOS 等系统中允许自启动与后台活动。
+- 没有「闹钟和提醒」权限时会退化为非精确闹钟（最长 1 小时窗口），所以应用会主动引导授权；若这个窗口也错过了，下次打开应用会自动补跑。
 
 ### 许可
 

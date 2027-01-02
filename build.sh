@@ -11,7 +11,7 @@
 #   KEYSTORE        keystore path                    (default: ./keystore/wbcheckin.jks)
 #   KEYSTORE_PASS   keystore / key password          (default: wbcheckin2026)
 #   KEYSTORE_ALIAS  key alias                        (default: wbcheckin)
-#   VERSION_CODE / VERSION_NAME                      (default: 3 / 1.2)
+#   VERSION_CODE / VERSION_NAME                      (default: 4 / 1.3)
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")" && pwd)"
@@ -20,8 +20,8 @@ BT="${BUILD_TOOLS:-$SDK/build-tools/37.0.0}"
 AJ="${ANDROID_JAR:-$SDK/platforms/android-37.0/android.jar}"
 JDK_HOME="${JDK_HOME:-D:/DSH-tools/jdk17/jdk-17.0.21.1+2}"
 JDK="$JDK_HOME/bin"
-VERSION_CODE="${VERSION_CODE:-3}"
-VERSION_NAME="${VERSION_NAME:-1.2}"
+VERSION_CODE="${VERSION_CODE:-4}"
+VERSION_NAME="${VERSION_NAME:-1.3}"
 BUILD="$ROOT/build"
 OUT="$ROOT/out"
 KS="${KEYSTORE:-$ROOT/keystore/wbcheckin.jks}"

@@ -159,6 +159,21 @@ final class Store {
         sp.edit().putInt("hour", h).putInt("minute", m).apply();
     }
 
+    /** 最近一次执行（手动 / 定时 / 补执行）的日期 yyyy-MM-dd；旧数据没有时回退到账号里最新的执行日期。 */
+    String lastRunDate() {
+        String d = sp.getString("last_run_date", "");
+        if (d != null && !d.isEmpty()) return d;
+        String latest = "";
+        for (Account a : accounts()) {
+            if (a.lastRunDate != null && a.lastRunDate.compareTo(latest) > 0) latest = a.lastRunDate;
+        }
+        return latest;
+    }
+
+    void setLastRunDate(String date) {
+        sp.edit().putString("last_run_date", date).apply();
+    }
+
     // ---------- 外观 ----------
 
     /** 0 跟随系统 / 1 浅色 / 2 深色。 */

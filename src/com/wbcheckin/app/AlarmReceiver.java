@@ -3,8 +3,6 @@ package com.wbcheckin.app;
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
-import android.os.Build;
-import android.os.PowerManager;
 
 /** 定时闹钟触发：启动前台服务执行；若系统禁止后台启动前台服务则降级为 goAsync 线程直接执行。 */
 public class AlarmReceiver extends BroadcastReceiver {
@@ -18,37 +16,8 @@ public class AlarmReceiver extends BroadcastReceiver {
         if (!store.scheduleEnabled()) return;
         if (RunService.running) return;
 
-        Intent svc = new Intent(app, RunService.class)
-                .setAction(RunService.ACTION_RUN)
-                .putExtra(RunService.EXTRA_SOURCE, "alarm");
-        try {
-            if (Build.VERSION.SDK_INT >= 26) app.startForegroundService(svc);
-            else app.startService(svc);
-        } catch (Throwable e) {
-            final PendingResult pr = goAsync();
-            new Thread(() -> {
-                PowerManager.WakeLock wl = null;
-                try {
-                    PowerManager pm = (PowerManager) app.getSystemService(Context.POWER_SERVICE);
-                    if (pm != null) {
-                        wl = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "wbcheckin:alarm");
-                        wl.acquire(10 * 60 * 1000L);
-                    }
-                    RunService.runAllBlocking(app, "alarm");
-                } catch (Throwable ignored) {
-                } finally {
-                    if (wl != null) {
-                        try {
-                            if (wl.isHeld()) wl.release();
-                        } catch (Exception ignored) {
-                        }
-                    }
-                    try {
-                        pr.finish();
-                    } catch (Exception ignored) {
-                    }
-                }
-            }, "wb-alarm").start();
-        }
+        if (Trigger.start(app, "alarm")) return;
+        final PendingResult pr = goAsync();
+        Trigger.fallback(app, "alarm", pr);
     }
 }

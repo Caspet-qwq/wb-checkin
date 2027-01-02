@@ -76,7 +76,7 @@ public class RunService extends Service {
     /** 同步执行全部账号（也可被闹钟接收器的降级路径直接调用）。 */
     static String runAllBlocking(Context ctx, String source) {
         Store store = new Store(ctx);
-        if ("alarm".equals(source) && !store.scheduleEnabled()) {
+        if (("alarm".equals(source) || "catchup".equals(source)) && !store.scheduleEnabled()) {
             progress = "定时已关闭，已跳过";
             return progress;
         }
@@ -101,6 +101,7 @@ public class RunService extends Service {
             if (ok) okCount++;
             all.append(acc.displayName()).append("：").append(acc.lastSummary).append("\n");
         }
+        store.setLastRunDate(Scheduler.dateKey(System.currentTimeMillis()));
         progress = okCount + "/" + list.size() + " 个账号执行成功";
         Scheduler.reschedule(ctx);
         return all.toString();

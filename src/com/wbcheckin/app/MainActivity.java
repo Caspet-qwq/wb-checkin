@@ -34,6 +34,9 @@ public class MainActivity extends Activity {
     private Store store;
     private final Handler handler = new Handler(Looper.getMainLooper());
     private boolean binding = false;
+    /** 本次界面生命周期内是否已弹过精确闹钟引导，避免每次 onResume 重复打扰。 */
+    private boolean exactPrompted = false;
+    private boolean lastExact = true;
 
     private TextView btnRun;
     private TextView tvTheme;
@@ -66,6 +69,7 @@ public class MainActivity extends Activity {
         store = new Store(this);
         Ui.apply(this);
         buildUi();
+        lastExact = Scheduler.canExact(this);
         Scheduler.reschedule(this);
         askNotificationPermission();
     }
@@ -76,6 +80,21 @@ public class MainActivity extends Activity {
         Ui.apply(this);
         // 回到前台时重新排一次：权限变化（如刚授予精确闹钟）后立即生效
         Scheduler.reschedule(this);
+
+        boolean exact = Scheduler.canExact(this);
+        if (store.scheduleEnabled() && !exact) {
+            maybePromptExact();
+        } else if (store.scheduleEnabled() && exact && !lastExact) {
+            toast("「闹钟和提醒」已开启，定时将准点执行");
+        }
+        lastExact = exact;
+
+        // 今天的定时时间已过却一次都没跑过（闹钟被延迟 / 清掉 / 被 reschedule 顶到明天）：立即补执行
+        if (CatchUp.due(this) && !RunService.running) {
+            toast("检测到今天还没执行，正在自动补执行");
+            startRun("catchup");
+        }
+
         render();
         if (RunService.running) handler.post(poll);
     }
@@ -189,7 +208,10 @@ public class MainActivity extends Activity {
             if (binding) return;
             store.setScheduleEnabled(isChecked);
             Scheduler.reschedule(this);
-            if (isChecked && !Scheduler.canExact(this)) openExactSettings();
+            if (isChecked && !Scheduler.canExact(this)) {
+                exactPrompted = true;
+                openExactSettings();
+            }
             render();
         });
         srow.addView(swSched);
@@ -318,7 +340,7 @@ public class MainActivity extends Activity {
 
         boolean needExact = store.scheduleEnabled() && !Scheduler.canExact(this);
         tvExactHint.setVisibility(needExact ? View.VISIBLE : View.GONE);
-        if (needExact) tvExactHint.setText("未开启「闹钟和提醒」权限，定时可能延迟，点击去开启 ›");
+        if (needExact) tvExactHint.setText("未开启「闹钟和提醒」权限，定时可能延迟或失效，点击去开启 ›");
 
         boolean needPower = store.scheduleEnabled() && !isIgnoringBattery();
         tvPowerHint.setVisibility(needPower ? View.VISIBLE : View.GONE);
@@ -379,10 +401,14 @@ public class MainActivity extends Activity {
     // ---------- 交互 ----------
 
     private void startRun() {
+        startRun("manual");
+    }
+
+    private void startRun(String source) {
         if (RunService.running) return;
         Intent i = new Intent(this, RunService.class)
                 .setAction(RunService.ACTION_RUN)
-                .putExtra(RunService.EXTRA_SOURCE, "manual");
+                .putExtra(RunService.EXTRA_SOURCE, source);
         try {
             if (Build.VERSION.SDK_INT >= 26) startForegroundService(i);
             else startService(i);
@@ -392,6 +418,18 @@ public class MainActivity extends Activity {
         }
         handler.post(poll);
         render();
+    }
+
+    /** 精确闹钟权限未授予时的启动引导：Android 14+ 默认拒绝，缺了它只能排 1 小时窗口的非精确闹钟。 */
+    private void maybePromptExact() {
+        if (exactPrompted || isFinishing()) return;
+        exactPrompted = true;
+        new AlertDialog.Builder(this, Ui.dialogTheme)
+                .setTitle("定时可能不准时")
+                .setMessage("系统未授予「闹钟和提醒」权限。\n\n没有该权限时，到点只能发出非精确闹钟：可能延迟最多 1 小时，省电或后台受限时甚至不会执行。\n\n请点击「去开启」，在系统页面把「闹钟和提醒」打开。")
+                .setPositiveButton("去开启", (d, w) -> openExactSettings())
+                .setNegativeButton("稍后", null)
+                .show();
     }
 
     private void pickTime() {
@@ -449,6 +487,12 @@ public class MainActivity extends Activity {
             try {
                 Intent i = new Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, Uri.parse("package:" + getPackageName()));
                 startActivity(i);
+                return;
+            } catch (Exception ignored) {
+            }
+            // 个别 ROM 没有该页面或跳转失败：退回应用详情页，由用户手动进「权限 / 电池」开启
+            try {
+                startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + getPackageName())));
             } catch (Exception ignored) {
             }
         }
